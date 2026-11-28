@@ -1,0 +1,14 @@
+GEOPILOTESIA - VERSION PARA NAVEGADOR (GRUPO 2)
+
+1) Haz clic derecho sobre el ZIP > EXTRAER TODOS.
+2) En la carpeta extraida haz doble clic en ABRIR_EN_NAVEGADOR.bat.
+3) Si no se abre Chrome, visita http://127.0.0.1:8766.
+4) Modifica nivel freatico, aceleracion, carga de columna, ancho del pilote, numero de pilotes (1 a 4) y modulo del suelo.
+5) Consulta licuefaccion, capacidad, graficas 2D/3D e IA.
+6) No cierres la consola CMD hasta terminar.
+
+Esta version conserva la interfaz original de tu companero, y adapta su ejecucion a navegador sin necesidad de PyWebView. Corrige la ecuacion CRR con +1/200 y mantiene CRR_7.5 = 0.60 cuando Ncs >= 30 (convencion PPT). El FSL minimo del caso base es ~0.636; para actualizar la memoria o el video reemplaza el antiguo 0.608.
+
+ACLARACION: este modelo corresponde a un CABEZAL de 1 a 4 pilotes bajo una carga de columna (P_col), no a la platea completa de 250 m2 / 7 pisos. Sus resultados son de simulacion academica, no de diseno constructivo.
+
+El link localhost solo se puede usar en tu PC. Para que otros ingresen desde sus propios dispositivos hay que publicar el proyecto en un servicio seguro: no abras este servidor local a Internet sin autenticacion y revision de seguridad.

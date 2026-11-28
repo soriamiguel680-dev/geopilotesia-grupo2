@@ -1,0 +1,33 @@
+GEOPILOTESIA — COMPARTIR LA DEMOSTRACIÓN CON EL GRUPO
+
+OPCIÓN A — SIN PUBLICAR EN INTERNET (rápida):
+1. Enviar el ZIP original GeoPilotesIA_Navegador_Grupo2_Corregido.zip por Drive/WhatsApp.
+2. Cada compañero: extraer la carpeta, abrir ABRIR_EN_NAVEGADOR.bat.
+3. Abre http://127.0.0.1:8766 en su propio equipo. No es un enlace compartible.
+
+OPCIÓN B — ENLACE PÚBLICO CON GITHUB + RENDER:
+1. Crear una cuenta en https://github.com y otra en https://render.com.
+2. Extraer ESTE ZIP. Crear repositorio GitHub, por ejemplo 'geopilotesia-grupo2'.
+3. Subir el CONTENIDO de la carpeta 'GeoPilotesIA_Publicar_Grupo2' al repositorio,
+   no el ZIP cerrado. Conserva las subcarpetas core, ia, ui, datos_base y salidas.
+4. En Render -> New -> Web Service -> conectar el repositorio GitHub.
+5. Configurar:
+   Language: Python
+   Build Command: pip install -r requirements_navegador.txt
+   Start Command: python servidor_publico.py
+   Instance: Free (si está disponible)
+   Health check path: /healthz
+6. Crear el servicio y esperar que muestre estado Live. Copiar la URL https://...onrender.com
+7. Probar la URL desde un celular usando datos móviles y enviarla al grupo.
+
+IMPORTANTE:
+- No uses una URL tipo localhost o 127.0.0.1 para compartir.
+- Los compañeros podrán calcular por separado; cada navegador mantiene una sesión independiente.
+- Los cambios no se guardan permanentemente en Render.
+- El entrenamiento de IA, importación de archivos y exportaciones en servidor están deshabilitados
+  para reducir el riesgo y consumo de recursos. Si necesitas esas funciones, ejecuta localmente.
+- La app calcula un grupo local de hasta cuatro pilotes; NO es un diseño final de platea
+  pilotada para todo un edificio. Es una demostración académica con datos sintéticos.
+- No subas contraseñas, documentos privados, fotografías personales ni información confidencial.
+- En servicios gratuitos puede haber suspensión por inactividad o limitaciones de capacidad.
+- Cuando el docente revise los números, usa el mismo escenario y supuestos del informe.

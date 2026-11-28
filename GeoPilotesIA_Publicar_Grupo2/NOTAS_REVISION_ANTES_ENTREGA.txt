@@ -1,0 +1,28 @@
+REVISION DE GEOPILOTESIA — 27 DE NOVIEMBRE DE 2026
+
+ORIGEN: 'Entrega_DD1_1ACI0707 (1).zip', carpeta 02_Aplicacion_GeoPilotesIA.
+
+ADAPTACION:
+- Nuevo ABRIR_EN_NAVEGADOR.bat para abrir automáticamente http://127.0.0.1:8766.
+- No necesita PyWebView en el modo navegador: usa las librerías de requirements_navegador.txt.
+- Se conservaron la interfaz, los módulos Python, las gráficas y las entradas del compañero.
+- Probados endpoints locales de carga, evaluación, sensibilidad 2D, superficies 3D y Monte Carlo.
+
+CORRECCION DE CALCULO:
+- En core/licuefaccion.py se corrigió CRR_7.5: el término final es +1/200, no -1/200.
+- Como en las diapositivas de clase, cuando Ncs >= 30 se mantiene CRR_7.5 = 0.60.
+- FSL mínimo del caso base cambia de 0.608 a aprox. 0.636; las 9 muestras saturadas con FSL < 1.25 no cambian.
+- Se actualizó la validación y se reentrenó el modelo IA, para que no use el archivo anterior con resultados obsoletos.
+- El reentrenamiento incluido usa 1600 escenarios sintéticos, Random Forest 120 árboles y MLP (64,64), validación cruzada 5 pliegues.
+
+LIMITACIONES QUE DEBE EXPLICAR EL GRUPO:
+1) P_col=94.08 tnf es carga de UNA COLUMNA; n_pil=1..4. Se modela un grupo local y su encepado, NO una platea completa bajo toda la edificación multifamiliar de 7 pisos.
+2) El coeficiente sísmico, factores geotécnicos, rigidez de suelo y distribución de esfuerzos son supuestos del modelo académico, no verificación detallada de diseño.
+3) Las métricas R² representan aproximación a datos de cálculos sintéticos, NO fiabilidad en campo.
+4) La comparación estática/sísmica usa factores de seguridad distintos (FS_est=3, FS_sis=2.5) y fricción lateral anulada de tramos marcados como licuables; NO se debe concluir sin más que una capacidad sísmica numéricamente mayor implica mejor resistencia sísmica.
+5) Las verificaciones de asentamientos/eficiencia no sustituyen análisis completo de interacción suelo-platea-pilotes ni el diseño estructural de la platea.
+6) El guion y el informe incluidos en el ZIP original hablan de FSL=0.608 y 3000 datos; deben actualizarse si se utiliza esta versión corregida. El video MP4 solicitado no estaba en el ZIP recibido.
+7) http://localhost o 127.0.0.1 SOLO funciona en el propio equipo. Para compartir con compañeros desde sus equipos se requiere despliegue en un servicio con seguridad adecuada.
+
+USO:
+Extraer ZIP completo > abrir ABRIR_EN_NAVEGADOR.bat > esperar navegador > modificar parámetros. No cerrar la consola mientras se usa.

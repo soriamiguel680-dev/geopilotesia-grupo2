@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GeoPilotesIA — Cimentaciones Profundas en Suelo Licuable (RNE E.050 / E.030)</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="shell">
+  <!-- 1. BARRA SUPERIOR DE COMANDOS -->
+  <header class="cmdbar">
+    <div class="brand">
+      <svg class="ico-brand" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+        <rect x="2" y="3" width="16" height="3" rx="0.5"/>
+        <rect x="4.5" y="6" width="3" height="11"/>
+        <rect x="12.5" y="6" width="3" height="11"/>
+        <line x1="1" y1="10" x2="19" y2="10" stroke-dasharray="2 2"/>
+      </svg>
+      <span class="app-name">GeoPilotesIA</span>
+      <span class="sep-v"></span>
+      <span class="proj-badge" id="fileBadge">chimbote_dd1.json</span>
+    </div>
+
+    <div class="cmd-actions">
+      <button class="tbtn" onclick="cmdAbrir()" title="Abrir proyecto (.json)">
+        <svg class="ico" viewBox="0 0 16 16"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.2 1.5h4.8A1.5 1.5 0 0 1 14 6v6a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 12V4.5Z"/></svg>
+        Abrir
+      </button>
+      <button class="tbtn" onclick="cmdGuardar()" title="Guardar proyecto (.json)">
+        <svg class="ico" viewBox="0 0 16 16"><path d="M3 2.5h8.5L13.5 4.5v9H3v-11Z"/><path d="M5.5 2.5v3.5h4.5V2.5"/><rect x="5" y="9" width="6" height="4.5"/></svg>
+        Guardar
+      </button>
+      <button class="tbtn" onclick="cmdImportarSPT()" title="Importar ensayos SPT desde CSV">
+        <svg class="ico" viewBox="0 0 16 16"><path d="M8 2.5v7.5m0 0L5 7m3 3 3-3M2.5 11.5v2h11v-2"/></svg>
+        Importar SPT
+      </button>
+      <span class="sep-v"></span>
+      <div class="seg" role="group" aria-label="Régimen de análisis">
+        <button id="regStatic" onclick="setRegime('estatico')" title="Condición sin sismo, FS=3.0">Estático (FS 3.0)</button>
+        <button id="regSeismic" class="active" onclick="setRegime('sismico')" title="Condición sísmica NTE E.030/E.050 Art. 32.3.4a">Sísmico E.030 (FS 2.5)</button>
+      </div>
+      <span class="sep-v"></span>
+      <button class="tbtn primary" onclick="navTo(5)">
+        <svg class="ico" viewBox="0 0 16 16"><path d="M3 13V7m5 6V3m5 10V5"/></svg>
+        Entrenar IA
+      </button>
+      <button class="tbtn icon-only" id="btnToggleInsp" onclick="toggleInspector()" title="Mostrar u ocultar inspector">
+        <svg class="ico" viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="11" rx="1"/><line x1="10" y1="2.5" x2="10" y2="13.5"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- 2. CUERPO DE TRABAJO (3 COLUMNAS) -->
+  <div class="workarea" id="workarea">
+    <!-- ÁRBOL SECUENCIAL IZQUIERDO -->
+    <aside class="navtree">
+      <div class="nav-hdr">FLUJO DE ANÁLISIS</div>
+      <button class="nav-item" onclick="navTo(0)" data-step="0"><span class="num">01</span>Normativa RNE y Proyecto</button>
+      <button class="nav-item" onclick="navTo(1)" data-step="1"><span class="num">02</span>Perfil y Sondeo SPT</button>
+      <button class="nav-item" onclick="navTo(2)" data-step="2"><span class="num">03</span>Grupo y Cargas</button>
+      <div class="nav-hdr">RESULTADOS Y MODELACIÓN</div>
+      <button class="nav-item active" onclick="navTo(3)" data-step="3"><span class="num">04</span>Corte y Carga Axial</button>
+      <button class="nav-item" onclick="navTo(4)" data-step="4"><span class="num">05</span>Curvas Q–ρ y 3D</button>
+      <div class="nav-hdr">INTELIGENCIA ARTIFICIAL</div>
+      <button class="nav-item" onclick="navTo(5)" data-step="5"><span class="num">06</span>Motor IA (scikit-learn)</button>
+      <button class="nav-item" onclick="navTo(6)" data-step="6"><span class="num">07</span>Incertidumbre (MC)</button>
+      <div class="nav-hdr">ENTREGABLES</div>
+      <button class="nav-item" onclick="navTo(7)" data-step="7"><span class="num">08</span>Memoria y Exportación</button>
+
+      <div class="nav-footer">
+        <div class="meta-lbl">ESCENARIOS RÁPIDOS</div>
+        <button class="preset-btn" onclick="applyPreset(2.0,0.40,94.08,0.50,2,50)">Caso base (C6/C7)</button>
+        <button class="preset-btn" onclick="applyPreset(0.5,0.55,140.0,0.50,2,50)">Sismo extremo (0.55 g)</button>
+        <button class="preset-btn" onclick="applyPreset(4.0,0.40,94.08,0.50,2,50)">Napa profunda (4.0 m)</button>
+        <button class="preset-btn" onclick="applyPreset(2.0,0.40,140.0,0.55,4,50)">Grupo 2×2 (B = 0.55 m)</button>
+      </div>
+    </aside>
+
+    <!-- VIEWPORT CENTRAL -->
+    <main class="viewport">
+      <!-- BANNER IA DESACTUALIZADA -->
+      <div class="ia-banner" id="iaBanner" style="display:none;">
+        <span>El sondeo SPT o la normativa fueron modificados; las predicciones de IA corresponden al modelo anterior.</span>
+        <button class="tbtn primary" onclick="navTo(5)">Ir a reentrenar IA</button>
+      </div>
+
+      <!-- 01 NORMATIVA Y PROYECTO -->
+      <section class="pane" id="pane0">
+        <div class="pane-hdr">
+          <div>
+            <h2>01 · Normativa Peruana (NTE E.050 / E.030) y Parámetros</h2>
+            <p>Verificación oficial según RNE: zonificación E.030, Tabla 8 (distorsión angular), Tabla 9 (espaciamiento) y Art. 32/38 (licuación).</p>
+          </div>
+          <div class="hdr-btns">
+            <button class="tbtn" onclick="restablecerBase()">Restablecer DD1</button>
+            <button class="tbtn primary" onclick="guardarNormativa()">Aplicar normativa</button>
+          </div>
+        </div>
+        <div class="grid2" style="margin-bottom:10px;">
+          <div class="panel">
+            <h3>Identificación del proyecto</h3>
+            <div class="form-grid">
+              <label>Nombre del proyecto<input id="mNombre" type="text"></label>
+              <label>Ubicación<input id="mUbicacion" type="text"></label>
+              <label>Curso / Entregable<input id="mCurso" type="text"></label>
+              <label>Docente<input id="mDocente" type="text"></label>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>Parámetros RNE (NTE E.030 y E.050)</h3>
+            <div class="form-grid">
+              <label>Zona sísmica (E.030 Tabla 1)
+                <select id="nZona">
+                  <option value="Z4">Zona 4 (Z = 0.45 g · Costa)</option>
+                  <option value="Z3">Zona 3 (Z = 0.35 g)</option>
+                  <option value="Z2">Zona 2 (Z = 0.25 g)</option>
+                  <option value="Z1">Zona 1 (Z = 0.10 g)</option>
+                </select>
+              </label>
+              <label>Perfil de suelo (E.030 Tabla 3)
+                <select id="nPerfil">
+                  <option value="S0">S0 · Roca dura</option>
+                  <option value="S1">S1 · Roca / suelo rígido</option>
+                  <option value="S2">S2 · Suelos intermedios</option>
+                  <option value="S3">S3 · Suelos blandos</option>
+                  <option value="S4">S4 · Condición excepcional</option>
+                </select>
+              </label>
+              <label>Distorsión admisible (E.050 Tabla 8)
+                <select id="nAlpha">
+                  <option value="150">1/150 · Daño estructural</option>
+                  <option value="250">1/250 · Pérdida verticalidad</option>
+                  <option value="300">1/300 · Primeras grietas</option>
+                  <option value="500">1/500 · Sin grietas (recomendado)</option>
+                  <option value="650">1/650 · Edificio rígido / solado</option>
+                  <option value="750">1/750 · Maquinaria sensible</option>
+                </select>
+              </label>
+              <label>Luz entre columnas L<sub>luz</sub> (m)<input id="nLluz" type="number" step="0.1" min="1.5"></label>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>Factores de seguridad y corrección SPT</h3>
+            <div class="form-grid cols3">
+              <label>FS estático<input id="nFsEst" type="number" step="0.1" min="1.5" max="5.0"></label>
+              <label>FS sísmico<input id="nFsSis" type="number" step="0.1" min="1.2" max="5.0"></label>
+              <label>FSL límite<input id="nFslLim" type="number" step="0.05" min="1.0" max="2.5"></label>
+              <label>ρ<sub>lim</sub> (mm)<input id="nRhoLim" type="number" step="0.1" min="5" max="100"></label>
+              <label>Energía C<sub>E</sub><input id="nCE" type="number" step="0.05" min="0.3" max="1.2"></label>
+              <label>Tope C<sub>N</sub><input id="nCNmax" type="number" step="0.05" min="1.0" max="2.5"></label>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>Encepado y propiedades estructurales</h3>
+            <div class="form-grid cols3">
+              <label>Volado lateral (m)<input id="nVolado" type="number" step="0.05" min="0.15" max="1.5"></label>
+              <label>Peralte h<sub>cab</sub> (m)<input id="nHcab" type="number" step="0.05" min="0.4" max="2.5"></label>
+              <label>γ<sub>c</sub> (tnf/m³)<input id="nGammaC" type="number" step="0.05" min="2.0" max="2.6"></label>
+              <label>f′<sub>c</sub> (kgf/cm²)<input id="nFc" type="number" step="10" min="140" max="500"></label>
+              <label>Poisson μ<input id="nMu" type="number" step="0.02" min="0.05" max="0.45"></label>
+              <label>Longitud L (m)<input id="nLong" type="number" step="0.5" min="4.0" max="19.0"></label>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>Auditoría Normativa RNE en Tiempo Real (7 verificaciones)</h3>
+          <table>
+            <thead><tr><th>Código</th><th class="left">Referencia RNE</th><th class="left">Criterio verificado</th><th>Calculado</th><th>Límite</th><th>Estado</th></tr></thead>
+            <tbody id="rneAudit01"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 02 PERFIL Y SONDEO SPT -->
+      <section class="pane" id="pane1">
+        <div class="pane-hdr">
+          <div>
+            <h2>02 · Perfil Estratigráfico y Registro SPT Editable</h2>
+            <p>Modifica cualquier valor del perfil o ensayo SPT. Al aplicar, la física se actualiza al instante y podrás reentrenar la IA.</p>
+          </div>
+          <div class="hdr-btns">
+            <button class="tbtn" onclick="cmdImportarSPT()">Importar CSV</button>
+            <button class="tbtn" onclick="restablecerBase()">Restablecer DD1</button>
+            <button class="tbtn primary" onclick="aplicarTablasSuelo()">Aplicar cambios</button>
+          </div>
+        </div>
+        <div class="panel" style="margin-bottom:10px;">
+          <h3>Estratos del subsuelo (0.00 – 19.00 m)</h3>
+          <div class="tbl-scroll" style="max-height:none;">
+            <table class="edit-tbl">
+              <thead><tr><th>Estrato</th><th>z<sub>ini</sub> (m)</th><th>z<sub>fin</sub> (m)</th><th>SUCS</th><th>γ<sub>nat</sub> (tnf/m³)</th><th>γ<sub>sat</sub> (tnf/m³)</th><th>FC (%)</th></tr></thead>
+              <tbody id="editEstratos"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>Ensayos SPT de campo (16 muestras)</h3>
+          <div class="tbl-scroll">
+            <table class="edit-tbl">
+              <thead><tr><th>ID</th><th>Prof. z (m)</th><th>N<sub>campo</sub></th><th>FC (%)</th><th>N<sub>60</sub></th><th>σ′<sub>v</sub> (kgf/cm²)</th><th>FSL actual</th><th>Estado</th></tr></thead>
+              <tbody id="editSPT"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03 GRUPO Y CARGAS -->
+      <section class="pane" id="pane2">
+        <div class="pane-hdr">
+          <div>
+            <h2>03 · Geometría del Grupo de Pilotes y Solicitaciones</h2>
+            <p>Configuración en planta del encepado crítico, espaciamiento normativo (Tabla 9 E.050), eficiencia de Converse–Labarre (η) y cargas.</p>
+          </div>
+        </div>
+        <div class="grid2" style="grid-template-columns: 1.05fr 0.95fr;">
+          <div class="panel">
+            <h3>Planta del encepado y zapata equivalente</h3>
+            <canvas id="planCanvas" style="width:100%;height:340px;display:block;"></canvas>
+            <div class="caption">Espaciamiento mínimo s = 4B (Tabla 9 NTE E.050), volado lateral 0.35 m y área tributaria del grupo (B<sub>G</sub> × L<sub>G</sub>).</div>
+          </div>
+          <div class="panel">
+            <h3>Resumen geométrico y eficiencia</h3>
+            <table><tbody id="grpTable03"></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 04 CORTE Y CARGA AXIAL (ARRANQUE POR DEFECTO) -->
+      <section class="pane active" id="pane3">
+        <div class="pane-hdr">
+          <div>
+            <h2>04 · Comportamiento del Pilote en el Terreno y Transferencia Axial</h2>
+            <p>Corte suelo–pilotes sincronizado con transferencia de carga Q(z), factor de seguridad FSL(z) y fricción por tramo.</p>
+          </div>
+          <div class="hdr-btns">
+            <button class="tbtn primary" id="btnSimSismo" onclick="toggleSim()">Simular sismo (onda S)</button>
+            <button class="tbtn" onclick="resetSim()">Reiniciar</button>
+            <label class="inline-rng">Exag. ρ<sub>t</sub> <input id="sExag" type="range" min="10" max="80" step="5" value="40" oninput="document.getElementById('vExag').textContent=this.value+'×';drawCorte()"><span id="vExag">40×</span></label>
+          </div>
+        </div>
+        <div class="panel" style="padding:10px;">
+          <div class="canvas-box">
+            <canvas id="geoCanvas"></canvas>
+            <div id="tooltip"></div>
+          </div>
+          <div class="legend-strip">
+            <span><i class="sw sw-green"></i>Fricción y punta activas</span>
+            <span><i class="sw sw-red"></i>Estrato licuable / fricción anulada (Art. 32.3.4a)</span>
+            <span><i class="sw sw-water"></i>Nivel freático (NF)</span>
+            <span><i class="sw sw-navy"></i>Q(z) actual</span>
+            <span><i class="sw sw-dash"></i>Q(z) estático</span>
+            <span id="simStatus" style="margin-left:auto;font-weight:600;color:var(--ink);">Calculado por Python</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 05 CURVAS Q-RHO Y 3D -->
+      <section class="pane" id="pane4">
+        <div class="pane-hdr">
+          <div>
+            <h2>05 · Curva Carga–Asentamiento, 3 Métodos y Superficies 3D</h2>
+            <p>Todos los arreglos y mallas se calculan en vivo desde Python combinando el motor geotécnico y el modelo scikit-learn.</p>
+          </div>
+        </div>
+        <div class="grid2" style="margin-bottom:10px;">
+          <div class="panel">
+            <h3>Curva carga–asentamiento del grupo (Q – ρ)</h3>
+            <div id="plotQrho" class="plot-md"></div>
+          </div>
+          <div class="panel">
+            <h3>Capacidad admisible según los 3 métodos SPT</h3>
+            <div id="plotMetodos" class="plot-md"></div>
+          </div>
+        </div>
+        <div class="panel" style="margin-bottom:10px;">
+          <div class="panel-subhdr">
+            <h3>Sensibilidad 2D (Físico vs IA scikit-learn)</h3>
+            <div class="hdr-btns">
+              <select id="selVar2D" class="tbtn" onchange="cargarTab4Plots()">
+                <option value="NF">Nivel freático NF (m)</option>
+                <option value="a_max">Aceleración sísmica aₘₐₓ (g)</option>
+                <option value="P_col">Carga de columna Pcol (tnf)</option>
+                <option value="B">Lado del pilote B (m)</option>
+                <option value="n_pil">Configuración de grupo</option>
+                <option value="E_s">Módulo elástico Es (MPa)</option>
+              </select>
+              <select id="selOut2D" class="tbtn" onchange="cargarTab4Plots()">
+                <option value="0">Qadm,sís grupo (tnf)</option>
+                <option value="1">Asentamiento ρt (mm)</option>
+              </select>
+            </div>
+          </div>
+          <div id="plotSens2D" style="width:100%;height:260px;"></div>
+        </div>
+        <div class="grid2">
+          <div class="panel">
+            <h3>Superficie 3D: NF × a<sub>max</sub> → Q<sub>adm,sís,grupo</sub></h3>
+            <div id="plot3DQ" class="plot-lg"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-subhdr">
+              <h3>Superficie 3D: Asentamiento ρ<sub>t</sub></h3>
+              <select id="sel3DR" class="tbtn" onchange="cargarTab4Plots()">
+                <option value="E_s">Carga × Módulo Es</option>
+                <option value="B">Carga × Lado B</option>
+              </select>
+            </div>
+            <div id="plot3DR" class="plot-lg"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 06 MOTOR IA -->
+      <section class="pane" id="pane5">
+        <div class="pane-hdr">
+          <div>
+            <h2>06 · Entrenamiento y Validación IA (scikit-learn en Python)</h2>
+            <p>Entrena Random Forest y Red Neuronal MLP en segundo plano sobre el sondeo activo y evalúa mediante partición 80/20 y CV-5.</p>
+          </div>
+          <div class="hdr-btns">
+            <button class="tbtn primary" id="btnTrain" onclick="lanzarEntrenamiento()">Entrenar modelos ahora</button>
+          </div>
+        </div>
+        <div class="panel" style="margin-bottom:10px;">
+          <div class="form-grid cols4" style="margin-bottom:8px;">
+            <label>Escenarios (300–6000)<input id="trN" type="number" min="300" max="6000" step="500" value="3000"></label>
+            <label>Capas MLP<select id="trMlp"><option value="64,64">(64, 64)</option><option value="96,64">(96, 64)</option><option value="128,64">(128, 64)</option></select></label>
+            <label>Árboles RF (50–600)<input id="trRf" type="number" min="50" max="600" step="50" value="400"></label>
+            <label>Semilla<input id="trSeed" type="number" value="42"></label>
+          </div>
+          <div class="prog-wrap">
+            <div class="prog-bar"><div class="prog-fill" id="trFill" style="width:0%"></div></div>
+            <span id="trMsg" class="prog-txt">Modelo cargado</span>
+          </div>
+        </div>
+        <div class="panel" style="margin-bottom:10px;">
+          <h3>Métricas de desempeño (prueba 20 % + validación cruzada 5-fold)</h3>
+          <table>
+            <thead><tr><th class="left">Modelo</th><th class="left">Salida</th><th>R²</th><th>RMSE</th><th>MAE</th><th>R² CV-5</th></tr></thead>
+            <tbody id="metBody"></tbody>
+          </table>
+        </div>
+        <div class="grid2">
+          <div class="panel"><h3>Dispersión 1:1 (Físico vs MLP)</h3><div id="plotVal" class="plot-md"></div></div>
+          <div class="panel"><h3>Importancia de las 6 variables</h3><div id="plotImp" class="plot-md"></div></div>
+        </div>
+      </section>
+
+      <!-- 07 INCERTIDUMBRE MONTE CARLO -->
+      <section class="pane" id="pane6">
+        <div class="pane-hdr">
+          <div>
+            <h2>07 · Análisis Probabilístico Monte Carlo en Python</h2>
+            <p>Propaga incertidumbre geotécnica y estructural sobre el modelo scikit-learn entrenado alrededor del escenario actual.</p>
+          </div>
+          <div class="hdr-btns">
+            <button class="tbtn primary" id="btnMC" onclick="correrMC()">Ejecutar Monte Carlo</button>
+          </div>
+        </div>
+        <div class="panel" style="margin-bottom:10px;">
+          <div class="form-grid cols4">
+            <label title="Desviación estándar del nivel freático">σ<sub>NF</sub> (m)<input id="mcNF" type="number" min="0.05" max="2.0" step="0.05" value="0.50"></label>
+            <label title="Coeficiente de variación de la aceleración sísmica">COV a<sub>max</sub> (%)<input id="mcA" type="number" min="2" max="45" step="1" value="12"></label>
+            <label title="Coeficiente de variación de la carga de columna">COV P<sub>col</sub> (%)<input id="mcP" type="number" min="2" max="45" step="1" value="10"></label>
+            <label title="Coeficiente de variación del módulo elástico">COV E<sub>s</sub> (%)<input id="mcE" type="number" min="2" max="45" step="1" value="15"></label>
+          </div>
+          <div id="mcSummary" class="caption" style="margin-top:8px;font-weight:600;color:var(--ink);"></div>
+        </div>
+        <div class="panel">
+          <div id="plotMC" style="width:100%;height:370px;"></div>
+        </div>
+      </section>
+
+      <!-- 08 MEMORIA Y EXPORTACION -->
+      <section class="pane" id="pane7">
+        <div class="pane-hdr">
+          <div>
+            <h2>08 · Memoria de Cálculo, Auditoría RNE y Exportación</h2>
+            <p>Resultados auditados bajo NTE E.050 / E.030 y exportación de datos y láminas para el informe.</p>
+          </div>
+          <div class="hdr-btns">
+            <button class="tbtn" id="btnExpFig" onclick="cmdExportarFiguras()">Generar figuras 300 dpi</button>
+            <button class="tbtn" onclick="window.print()">Imprimir ficha</button>
+            <button class="tbtn primary" id="btnExpCsv" onclick="cmdExportarCSV()">Exportar escenario (.csv)</button>
+          </div>
+        </div>
+        <div class="panel" style="margin-bottom:10px;">
+          <h3>Verificaciones Normativas RNE (NTE E.050 / E.030)</h3>
+          <table>
+            <thead><tr><th>Código</th><th class="left">Referencia RNE</th><th class="left">Criterio</th><th>Calculado</th><th>Límite</th><th>Estado</th></tr></thead>
+            <tbody id="rneAudit08"></tbody>
+          </table>
+        </div>
+        <div class="grid2" style="margin-bottom:10px;">
+          <div class="panel"><h3>Asentamiento Vesic (1977) y subcapas (D = L)</h3><table><tbody id="subBody"></tbody></table></div>
+          <div class="panel"><h3>Resumen comparativo de los 3 métodos</h3><table><thead><tr><th class="left">Método</th><th>Q<sub>p</sub></th><th>Q<sub>f,est</sub></th><th>Q<sub>f,sís</sub></th><th>Q<sub>adm,sís,grp</sub></th></tr></thead><tbody id="met3Body"></tbody></table></div>
+        </div>
+        <div class="panel" style="margin-bottom:10px;">
+          <h3>Fricción lateral por tramo (16 tramos)</h3>
+          <div class="tbl-scroll">
+            <table>
+              <thead><tr><th>Tramo (m)</th><th>SUCS</th><th>N</th><th>A<sub>s</sub> (m²)</th><th>Licúa</th><th>Q<sub>f</sub> Mey. Est</th><th>Q<sub>f</sub> Mey. Sís</th><th>Q<sub>f</sub> Aoki Est</th><th>Q<sub>f</sub> Aoki Sís</th><th>Q<sub>f</sub> Déc. Est</th><th>Q<sub>f</sub> Déc. Sís</th></tr></thead>
+              <tbody id="tramoBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- INSPECTOR DERECHO PLEGABLE -->
+    <aside class="inspector" id="inspector">
+      <div class="insp-hdr">
+        <span>INSPECTOR RNE / IA</span>
+        <span class="badge" id="badgeCumple">—</span>
+      </div>
+
+      <div class="insp-block">
+        <div class="stat-row" title="Capacidad admisible del grupo calculada con Meyerhof y eficiencia η"><span>Q<sub>adm,grupo</sub> (Físico)</span><b id="iQfis">—</b></div>
+        <div class="stat-row" title="Predicción instantánea del modelo sustituto MLP"><span>Q<sub>adm,grupo</sub> (IA MLP)</span><b id="iQia">—</b></div>
+        <div class="stat-row" title="Asentamiento del grupo por zapata equivalente (D = L)"><span>Asentamiento ρ<sub>t</sub> (Físico)</span><b id="iRfis">—</b></div>
+        <div class="stat-row" title="Predicción MLP del asentamiento"><span>Asentamiento ρ<sub>t</sub> (IA MLP)</span><b id="iRia">—</b></div>
+        <div class="stat-row" title="Factor de seguridad mínimo contra licuefacción bajo el NF"><span>FSL mínimo / Licuables</span><b id="iFSL">—</b></div>
+        <div class="stat-row" title="Distorsión angular en arenas (0.75·ρt / L_luz) frente a Tabla 8 E.050"><span>Distorsión α (Tabla 8)</span><b id="iAlpha">—</b></div>
+        <div class="stat-row" title="Relación entre capacidad admisible del grupo y carga total de servicio"><span>Reserva Q<sub>adm</sub> / Q<sub>serv</sub></span><b id="iMargen">—</b></div>
+      </div>
+
+      <div class="insp-block">
+        <div class="insp-sub">PARÁMETROS DE ENTRADA (6 VARIABLES)</div>
+        <div class="ctrl">
+          <div class="ctrl-top"><label>Nivel freático NF (m)</label><span id="vNF">2.00</span></div>
+          <input id="sNF" type="range" min="0.50" max="4.00" step="0.05" value="2.00" oninput="onSlider('NF',this.value)">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><label>Aceleración a<sub>max</sub> (g)</label><span id="vA">0.40</span></div>
+          <input id="sa_max" type="range" min="0.25" max="0.55" step="0.01" value="0.40" oninput="onSlider('a_max',this.value)">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><label>Carga P<sub>col</sub> (tnf)</label><span id="vP">94.08</span></div>
+          <input id="sP_col" type="range" min="60" max="160" step="0.5" value="94.08" oninput="onSlider('P_col',this.value)">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><label>Lado pilote B (m)</label><span id="vB">0.50</span></div>
+          <input id="sB" type="range" min="0.35" max="0.65" step="0.01" value="0.50" oninput="onSlider('B',this.value)">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><label>Grupo (m × n)</label><span id="vG">1×2 (η=0.922)</span></div>
+          <div class="seg" id="grpSeg" style="width:100%;justify-content:space-between;">
+            <button onclick="setGrupo(1)" data-g="1">1×1</button>
+            <button onclick="setGrupo(2)" data-g="2" class="active">1×2</button>
+            <button onclick="setGrupo(3)" data-g="3">1×3</button>
+            <button onclick="setGrupo(4)" data-g="4">2×2</button>
+          </div>
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><label>Módulo E<sub>s</sub> (MPa)</label><span id="vE">50</span></div>
+          <input id="sE_s" type="range" min="30" max="80" step="1" value="50" oninput="onSlider('E_s',this.value)">
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- CONSOLA PYTHON DESPLEGABLE -->
+  <div class="console-drawer" id="consoleDrawer">
+    <div class="console-hdr"><span>Registro del motor Python (scikit-learn / core)</span><button class="tbtn" style="padding:1px 8px;font-size:11px;" onclick="toggleConsole()">Cerrar</button></div>
+    <pre id="consoleLogs"></pre>
+  </div>
+
+  <!-- TOASTS DISCRETOS -->
+  <div class="toast-box" id="toastBox"></div>
+
+  <!-- 3. BARRA DE ESTADO INFERIOR -->
+  <footer class="statusbar">
+    <span id="sbUnits" style="cursor:default;">Unidades: tnf · m · kgf/cm² · MPa</span>
+    <span class="sep-v"></span>
+    <span id="sbRNE">RNE E.030: Z4 · S3 (S=1.20)</span>
+    <span class="sep-v"></span>
+    <span id="sbIA">Modelo IA: —</span>
+    <span style="margin-left:auto;"></span>
+    <button class="sb-btn" onclick="toggleConsole()">Consola Python</button>
+  </footer>
+</div>
+
+<script src="vendor/plotly.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
